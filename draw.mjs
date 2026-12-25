@@ -1,58 +1,84 @@
 // Draws every README image into docs/img: GH_TOKEN=... node draw.mjs
-import { writeFileSync } from "node:fs";
-import { ART, ART_CSS, LAYOUTS, drawMap, lanes } from "./docs/map.js";
+import { mkdirSync, writeFileSync } from "node:fs";
+import { shape, wrong } from "./docs/points.js";
 
 const LOGIN = "gkhnelbstn";
 const THEMES = {
-  light: { bg: "#ffffff", ink: "#10131a", muted: "#59636e", rule: "#d1d9e0", blue: "#0a5cff", amber: "#ffb400", green: "#00a05a", red: "#e6261f" },
-  dark: { bg: "#0d1117", ink: "#f0f6fc", muted: "#9198a1", rule: "#3d444d", blue: "#4d8dff", amber: "#ffc233", green: "#2bc47d", red: "#ff5a4f" },
+  light: { bg: "#ffffff", ink: "#17211f", muted: "#59636e", wrong: "#c8401e" },
+  dark: { bg: "#0d1117", ink: "#e6ebe8", muted: "#9198a1", wrong: "#ff7a50" },
 };
-const FONT = `font-family="-apple-system,BlinkMacSystemFont,'Segoe UI','Noto Sans',Helvetica,Arial,sans-serif"`;
+const SERIF = `font-family="Charter,'Iowan Old Style','Source Serif 4',Cambria,Georgia,serif"`;
+const SANS = `font-family="-apple-system,BlinkMacSystemFont,'Segoe UI','Noto Sans',Helvetica,Arial,sans-serif"`;
 const svg = (w, h, title, body, css = "") =>
-  `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${w} ${h}" width="${w}" height="${h}" role="img" ${FONT}>` +
+  `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${w} ${h}" width="${w}" height="${h}" role="img" ${SANS}>` +
   `<title>${title}</title>${css && `<style>${css}</style>`}${body}</svg>\n`;
+mkdirSync(new URL("docs/img/", import.meta.url), { recursive: true });
 const save = (name, content) => writeFileSync(new URL(`docs/img/${name}.svg`, import.meta.url), content);
 
-function hero(tall, c) {
-  const L = tall ? LAYOUTS.tall : LAYOUTS.hero;
-  const title = tall ? ["Finding bad data", "in a report means", "finding it too late."] : ["Finding bad data in a report", "means finding it too late."];
-  const size = tall ? 32 : 40, top = title.length * size * 1.12 + 34, [w, mapHeight] = L.size, h = top + mapHeight + 78;
-  const line = (s, i) => `<text x="0" y="${size + i * size * 1.12}" font-size="${size}" font-weight="800" letter-spacing="-.8" fill="${c.ink}">${s}</text>`;
-
-  // Every train looks the same until the checks; only the route gives the bad one away.
-  const trains = lanes(L).flatMap((l, i) => {
-    const speed = tall ? 62 : 90;
-    const run = (d, length, phase) => {
-      const s = length / speed;
-      return `<rect class="train" x="${-L.line}" y="${-L.line * 0.25}" width="${L.line * 2}" height="${L.line * 0.5}" rx="${L.line * 0.25}" fill="${c.bg}">` +
-        `<animateMotion path="${d}" dur="${s.toFixed(2)}s" begin="${(-phase * s).toFixed(2)}s" rotate="auto" repeatCount="indefinite"/></rect>`;
-    };
-    return [run(l.good, l.goodLength, 0.13 + i * 0.21), run(l.good, l.goodLength, 0.6 + i * 0.17), ...(i % 2 ? [run(l.bad, l.badLength, i * 0.3)] : [])];
+/** Points as one path of zero-length strokes. Whole numbers at twice the scale keep the file small. */
+function dots(points, [x, y, r]) {
+  let px = 0, py = 0;
+  return points.map(([a, b]) => {
+    const nx = Math.round(2 * (x + a * r)), ny = Math.round(2 * (y + b * r)), d = `m${nx - px} ${ny - py}h0`;
+    [px, py] = [nx, ny];
+    return d;
   }).join("");
+}
+const LAYERS = [0.5, 0.72, 0.95];
+const layer = (list, k) => list.filter((_, i) => i % LAYERS.length === k);
+const stroke = (c, k, width) => `fill="none" stroke="${c.ink}" stroke-opacity="${LAYERS[k]}" stroke-width="${2 * width}" stroke-linecap="round" transform="scale(.5)"`;
+const ring = (c, [x, y], r = 8) => `<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="2.2" fill="${c.wrong}"/><circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="${r}" fill="none" stroke="${c.wrong}" stroke-width="1.25"/>`;
 
-  const y = top + mapHeight + 20, bw = tall ? w : 262;
-  const button = `<rect x="0" y="${y}" width="${bw}" height="46" rx="23" fill="${c.ink}"/>` +
-    `<text x="${bw / 2}" y="${y + 29}" text-anchor="middle" font-size="17" font-weight="700" fill="${c.bg}">Run the pipeline yourself</text>`;
-  const hint = tall ? "" : `<text x="${bw + 20}" y="${y + 29}" font-size="16" fill="${c.muted}">Send a broken record, switch a check off, watch the report go wrong.</text>`;
-  return svg(w, h, "Records from ERP, APIs, telemetry and files run through raw, staging and checks to marts. Bad ones leave at the checks for quarantine.",
-    title.map(line).join("") + `<g transform="translate(0 ${top})">${drawMap(L, c, trains)}</g>${button}${hint}`,
-    "@media(prefers-reduced-motion:reduce){.train{display:none}}");
+const N = 1500, SCENE = 6; // seconds per scene
+const STORY = [
+  ["sheet", ["Three of these", "1,500 points", "are wrong."], "Bad data looks like all the rest."],
+  ["people", ["I started", "with people."], "My first degree is in psychology."],
+  ["scattered", ["At work, data", "was everywhere."], "Spreadsheets and separate systems."],
+  ["warehouse", ["I gave it", "one home."], "A data warehouse, built from scratch."],
+  ["grid", ["Here are", "the three."], "You only see them if you check."],
+];
+function hero(tall, c) {
+  const [w, h] = tall ? [360, 590] : [846, 430], place = tall ? [180, 172, 138] : [626, 215, 176], size = tall ? 38 : 46;
+  const scenes = STORY.map(([name]) => shape(name, N)), all = scenes.length, total = all * SCENE, bad = wrong(N);
+  const timing = `dur="${total}s" begin="2s" repeatCount="indefinite"`;
+  // Scene k is at rest around k * SCENE; the points travel half way between two scenes.
+  const visible = (k) => {
+    const from = (k - 0.36) / all, to = (k + 0.36) / all, fade = 0.4 / total;
+    const frames = k === 0 ? [[0, 1], [to, 1], [to + fade, 0], [1 + from - fade, 0], [1 + from, 1], [1, 1]] : [[0, 0], [from - fade, 0], [from, 1], [to, 1], [to + fade, 0], [1, 0]];
+    return `<animate attributeName="opacity" ${timing} keyTimes="${frames.map((f) => f[0].toFixed(4)).join(";")}" values="${frames.map((f) => f[1]).join(";")}"/>`;
+  };
+  const words = ([, lines, sub]) => {
+    const top = tall ? 368 : 215 - ((lines.length * size * 1.08 + 34) / 2) - 18;
+    return lines.map((s, i) => `<text x="0" y="${(top + size * 0.8 + i * size * 1.08).toFixed(1)}" ${SERIF} font-size="${size}" letter-spacing="-.8" fill="${c.ink}">${s}</text>`).join("") +
+      `<text x="0" y="${(top + lines.length * size * 1.08 + 22).toFixed(1)}" font-size="17" fill="${c.muted}">${sub}</text>`;
+  };
+  const moving = LAYERS.map((_, k) => {
+    const frames = [...scenes, scenes[0]].map((s) => dots(layer(s, k), place));
+    const ease = Array(all).fill(["0.8 0 0.2 1", "0.86 0 0.2 1", "0.8 0 0.14 1"][k]).join(";");
+    return `<path ${stroke(c, k, 1.8)} d="${frames[0]}"><animate attributeName="d" ${timing} calcMode="spline" keySplines="${ease}" values="${frames.join(";")}"/></path>`;
+  }).join("");
+  const found = bad.map((p) => ring(c, [place[0] + scenes.at(-1)[p][0] * place[2], place[1] + scenes.at(-1)[p][1] * place[2]])).join("");
+  const y = tall ? 540 : 372, bw = tall ? w : 158;
+  return svg(w, h, "Three of these 1,500 points are wrong. The same points draw a bell curve for a degree in psychology, scattered spreadsheets, a data warehouse in three floors, and a straight grid where the three wrong points are circled.",
+    `<g class="moving">${moving}${STORY.map((s, k) => `<g opacity="${k ? 0 : 1}">${words(s)}${visible(k)}</g>`).join("")}<g opacity="0">${found}${visible(all - 1)}</g></g>` +
+    `<g class="still">${LAYERS.map((_, k) => `<path ${stroke(c, k, 1.8)} d="${dots(layer(scenes[0], k), place)}"/>`).join("")}${words(STORY[0])}</g>` +
+    `<rect x="0" y="${y}" width="${bw}" height="46" rx="2" fill="${c.ink}"/><text x="${bw / 2}" y="${y + 29}" text-anchor="middle" font-size="17" font-weight="600" fill="${c.bg}">Read the story</text>`,
+    ".still{display:none}@media(prefers-reduced-motion:reduce){.moving{display:none}.still{display:inline}}");
 }
 
-const CARDS = {
-  datafletch: ["DataFletch", "Private, pre-alpha", ["A self-hosted data platform. Catalog, quality,", "governance and contracts on PostgreSQL."], "Go, Python, React"],
-  lokma: ["Lokma", "Private, live", ["A Turkish nutrition and fitness coach.", "Type, say or photograph what you ate."], "FastAPI, React Native, Wear OS"],
-  games: ["Game Insight", "Open source", ["A video game database that predicts", "Metacritic scores as a range."], "Celery, PostgreSQL, MLflow, React"],
-  contracts: ["Lightweight Data Platform", "Open source", ["Data contracts that write their own daily", "checks, on top of OpenDataDiscovery."], "Python, PostgreSQL"],
+const CARDS = { // the last value marks the products that find wrong points
+  datafletch: ["DataFletch", ["A self-hosted data platform:", "catalog, quality, governance", "and contracts on PostgreSQL."], "Private, pre-alpha", true],
+  lokma: ["Lokma", ["Turkish for “a bite”. A nutrition", "and fitness coach for the web,", "phone and watch."], "Private, live"],
+  games: ["Game Insight", ["A video game database that", "predicts review scores as a", "range, not a single number."], "Open source"],
+  contracts: ["Lightweight Data Platform", ["Data contracts that write their", "own daily checks, on top of", "OpenDataDiscovery."], "Open source", true],
 };
 function card(id, c) {
-  const [name, status, lines, stack] = CARDS[id];
-  const say = (y, s, size, fill, more = "") => `<text x="0" y="${y}" font-size="${size}" fill="${fill}" ${more}>${s}</text>`;
-  // 12px of air on the right: two cards sit side by side in the README.
-  return svg(420, 326, `${name}. ${lines.join(" ")}`,
-    `<clipPath id="r"><rect width="416" height="190" rx="10"/></clipPath><g transform="scale(.981)"><g clip-path="url(#r)">${ART[id]()}</g></g>` +
-    say(222, name, 21, c.ink, 'font-weight="700"') + `<text x="408" y="222" text-anchor="end" font-size="14" fill="${c.muted}">${status}</text>` +
-    lines.map((s, i) => say(249 + i * 23, s, 17, c.ink)).join("") + say(300, stack, 15, c.muted), ART_CSS);
+  const [name, lines, status, finds] = CARDS[id], points = shape(id, 1000), place = [80, 88, 76];
+  const text = (y, s, size, fill, more = "") => `<text x="180" y="${y}" font-size="${size}" fill="${fill}" ${more}>${s}</text>`;
+  return svg(420, 184, `${name}. ${lines.join(" ")} ${status}.`,
+    LAYERS.map((_, k) => `<path ${stroke(c, k, 1.35)} d="${dots(layer(points, k), place)}"/>`).join("") +
+    (finds ? wrong(1000) : []).map((p) => ring(c, [place[0] + points[p][0] * place[2], place[1] + points[p][1] * place[2]], 6)).join("") +
+    text(36, name, 21, c.ink, SERIF) + lines.map((s, i) => text(66 + i * 22, s, 15.5, c.ink)).join("") + text(142, status, 14.5, c.muted));
 }
 
 async function activity() {
@@ -69,21 +95,19 @@ async function activity() {
   const calendar = data.user.contributionsCollection.contributionCalendar;
   const weeks = calendar.weeks.map((w) => w.contributionDays.reduce((s, d) => s + d.contributionCount, 0));
   const stars = data.user.repositories.nodes.reduce((s, n) => s + n.stargazerCount, 0);
-  return { weeks, stats: [[calendar.totalContributions, "contributions in a year"], [Math.max(...weeks), "in the busiest week"], [data.search.issueCount, "PRs merged upstream"], [stars, "stars earned"]] };
+  return { weeks, stats: [[calendar.totalContributions, "contributions in a year"], [Math.max(...weeks), "in the busiest week"], [data.search.issueCount, "PRs merged upstream"], [stars, "stars"]] };
 }
 function drawActivity({ weeks, stats }, w, perRow, c) {
-  const base = Math.ceil(stats.length / perRow) * 66 + 108, step = w / weeks.length, peak = Math.max(...weeks) || 1;
-  const body = stats.map(([n, label], i) => {
-    const x = ((i % perRow) * w) / perRow, y = Math.floor(i / perRow) * 66;
-    return `<text x="${x}" y="${y + 30}" font-size="32" font-weight="800" fill="${c.ink}">${n.toLocaleString("en")}</text><text x="${x}" y="${y + 51}" font-size="15" fill="${c.muted}">${label}</text>`;
-  }).join("") + weeks.map((n, i) => {
-    const h = Math.max(3, (n / peak) * 92);
-    return `<rect x="${(i * step).toFixed(1)}" y="${(base - h).toFixed(1)}" width="${(step * 0.72).toFixed(1)}" height="${h.toFixed(1)}" rx="1.5" fill="${n === peak ? c.amber : n ? c.blue : c.rule}"/>`;
-  }).join("") + `<path d="M0 ${base + 30}H${w}" stroke="${c.rule}" stroke-width="2" stroke-dasharray="12 9"/>` +
-    `<g class="truck"><g transform="translate(0 ${base + 7})"><rect width="30" height="16" rx="2" fill="${c.amber}"/><path d="M32 4h8l5 6v6H32z" fill="${c.ink}"/>` +
-    [8, 21, 38].map((x) => `<circle cx="${x}" cy="18" r="3.8" fill="${c.bg}" stroke="${c.ink}" stroke-width="2.2"/>`).join("") + "</g></g>";
-  return svg(w, base + 34, stats.map(([n, s]) => `${n.toLocaleString("en")} ${s}`).join("; "), body,
-    `.truck{transform:translateX(${w - 56}px);animation:drive ${Math.round(w / 45)}s linear infinite}@keyframes drive{from{transform:translateX(-50px)}to{transform:translateX(${w}px)}}@media(prefers-reduced-motion:reduce){.truck{animation:none}}`);
+  const each = 10, gap = w > 400 ? 4 : 3, columns = weeks.map((n) => Math.ceil(n / each)), step = w / weeks.length;
+  const top = Math.ceil(stats.length / perRow) * 70, base = top + 14 + Math.max(...columns) * gap;
+  const points = columns.flatMap((n, i) => Array.from({ length: n }, (_, k) => [(i + 0.5) * step, base - k * gap]));
+  return svg(w, base + 40, stats.map(([n, s]) => `${n.toLocaleString("en")} ${s}`).join("; "),
+    stats.map(([n, label], i) => {
+      const x = ((i % perRow) * w) / perRow, y = Math.floor(i / perRow) * 70;
+      return `<text x="${x}" y="${y + 32}" ${SERIF} font-size="34" letter-spacing="-.5" fill="${c.ink}">${n.toLocaleString("en")}</text><text x="${x}" y="${y + 54}" font-size="15" fill="${c.muted}">${label}</text>`;
+    }).join("") +
+    `<path ${stroke(c, 2, w > 400 ? 2.2 : 1.7)} d="${dots(points, [0, 0, 1])}"/>` +
+    `<text x="0" y="${base + 30}" font-size="15" fill="${c.muted}">One column is a week, one point is ${each} contributions.</text>`);
 }
 
 const live = await activity();
