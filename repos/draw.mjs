@@ -1,7 +1,7 @@
 // Draws the picture at the top of each project README: node draw.mjs <output folder>
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 const out = process.argv[2], data = (name) => JSON.parse(readFileSync(new URL(`${name}.json`, import.meta.url)));
-const THEMES = { light: { ink: "#17211f", muted: "#59636e", mark: "#c8401e" }, dark: { ink: "#e6ebe8", muted: "#9198a1", mark: "#ff7a50" } };
+const THEMES = { light: { bg: "#ffffff", ink: "#17211f", muted: "#59636e", mark: "#c8401e" }, dark: { bg: "#0d1117", ink: "#e6ebe8", muted: "#9198a1", mark: "#ff7a50" } };
 const SERIF = `font-family="Charter,'Iowan Old Style','Source Serif 4',Cambria,Georgia,serif"`;
 const SANS = `font-family="-apple-system,BlinkMacSystemFont,'Segoe UI','Noto Sans',Helvetica,Arial,sans-serif"`;
 const { sin, cos, sqrt, PI, floor, ceil, round, min, max, exp, log } = Math;
@@ -157,7 +157,7 @@ function hero(art, tall, c) {
   const path = (list, colour, opacity, width) => list.length ? `<path fill="none" stroke="${colour}"${opacity < 1 ? ` stroke-opacity="${opacity}"` : ""} stroke-width="${2 * width}" stroke-linecap="round" transform="scale(.5)" d="${dots(list)}"/>` : "";
   const text = (x, y, s, px, fill, more = "") => `<text x="${x.toFixed(1)}" y="${y.toFixed(1)}" font-size="${px}" fill="${fill}" ${more}>${s}</text>`;
   const top = tall ? 372 : (h - (art.claim.length * size * 1.1 + 16 + art.sub.length * 23)) / 2 + size * 0.8;
-  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${w} ${h}" width="${w}" height="${h}" role="img" ${SANS}><title>${art.claim.join(" ")} ${art.alt}</title>` +
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${w} ${h}" width="${w}" height="${h}" role="img" ${SANS}><title>${art.claim.join(" ")} ${art.alt}</title><rect width="${w}" height="${h}" fill="${c.bg}"/>` +
     `<g transform="translate(${box[0]} ${box[1]})">${faint ? path(faint, c.ink, 0.22, 1.2) : ""}${layers.map((l, k) => path(l, c.ink, [0.5, 0.72, 0.95][k], small ? wide * 0.8 : wide)).join("")}${path(mark, c.mark, 1, big ? 5.5 : rings.length ? wide * 1.6 : small ? wide * 1.05 : wide * 1.3)}` +
     rings.map(([x, y]) => `<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="2" fill="${c.mark}"/><circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="6.5" fill="none" stroke="${c.mark}" stroke-width="1.25"/>`).join("") + labels.map(([x, y, s, quiet, anchor]) => text(x, y, s, 14, quiet ? c.muted : c.ink, anchor === "start" || !quiet ? "" : 'text-anchor="end"')).join("") + "</g>" +
     art.claim.map((s, i) => text(0, top + i * size * 1.1, s, size, c.ink, `${SERIF} letter-spacing="-.6"`)).join("") +
