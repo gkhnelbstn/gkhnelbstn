@@ -11,11 +11,11 @@ jobs:
     timeout-minutes: 5
     steps:
       - uses: actions/checkout@v4
-      - run: python3 assets/activity.py
+      - run: node draw.mjs
         env:
           GH_TOKEN: ${{ github.token }}
       - run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add assets/activity-*.svg
+          git add docs/img
           git diff --cached --quiet || { git commit -m "Update activity graphic" && git push; }

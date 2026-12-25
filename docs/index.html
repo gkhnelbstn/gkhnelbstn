@@ -1,0 +1,291 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Gökhan Elbistan</title>
+<meta name="description" content="A working data pipeline you can break: send bad records, switch the checks off and see what reaches the report. Plus the data products Gökhan Elbistan builds.">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><path d='M0 10h32' stroke='%230a5cff' stroke-width='6'/><path d='M0 22h32' stroke='%23ffb400' stroke-width='6'/><rect x='10' y='3' width='12' height='26' rx='6' fill='white' stroke='%2310131a' stroke-width='3'/></svg>">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Overpass:wght@400;600;700;800&display=swap">
+<style>
+:root{color-scheme:light dark;
+  --bg:light-dark(#fff,#0e1116);--ink:light-dark(#10131a,#f0f3f8);--muted:light-dark(#525b68,#a3acba);--rule:light-dark(#d5dae2,#323946);--soft:light-dark(#f1f3f6,#191e27);
+  --blue:light-dark(#0a5cff,#4d8dff);--amber:light-dark(#ffb400,#ffc233);--green:light-dark(#00a05a,#2bc47d);--red:light-dark(#d81e17,#ff6a60)}
+*{box-sizing:border-box;min-width:0}
+html{scroll-behavior:smooth}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.5 Overpass,"Segoe UI",system-ui,sans-serif;overflow-x:clip}
+.band{padding:clamp(40px,6vw,88px) max(4vw,16px)}
+.in{max-width:1240px;margin:auto}
+a{color:inherit;text-decoration-thickness:2px;text-underline-offset:4px;text-decoration-color:var(--blue)}
+a:hover{color:var(--blue)}
+:focus-visible{outline:3px solid var(--blue);outline-offset:3px;border-radius:4px}
+h1,h2,h3,p{margin:0;text-wrap:pretty}
+h1{font-size:clamp(34px,4.6vw,58px);line-height:1.04;font-weight:800;letter-spacing:-.022em;max-width:17em;text-wrap:balance}
+h2{font-size:clamp(28px,3.2vw,40px);line-height:1.1;font-weight:800;letter-spacing:-.018em}
+h3{font-size:24px;line-height:1.2;font-weight:800}
+header{display:flex;flex-wrap:wrap;gap:4px 28px;align-items:center;padding:12px max(4vw,16px)}
+header b{margin-right:auto;font-weight:800;font-size:19px}
+header a{padding:10px 0;font-weight:600;text-decoration:none}
+button{font:inherit;font-size:16px;font-weight:700;line-height:1.2;min-height:44px;padding:9px 18px;border-radius:22px;border:2px solid var(--ink);background:none;color:var(--ink);cursor:pointer}
+button:hover{background:var(--ink);color:var(--bg)}
+button:active{transform:translateY(1px)}
+button:disabled{opacity:.4;cursor:default;background:none;color:var(--ink)}
+
+.sim{padding-top:clamp(12px,2vw,28px)}
+.lead{margin-top:14px;font-size:19px;color:var(--muted);max-width:44em}
+#map{display:block;width:100%;height:auto;margin-top:clamp(18px,2.4vw,34px);font-family:Overpass,"Segoe UI",sans-serif}
+.desk{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);gap:clamp(24px,4vw,64px);margin-top:26px}
+.check{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px 16px;align-items:center;padding:13px 0;border-top:2px solid var(--rule)}
+.check label{display:flex;gap:14px;align-items:center;font-weight:700;cursor:pointer;min-height:44px}
+.check small{display:block;font-size:15px;font-weight:400;color:var(--muted)}
+input[type=checkbox]{appearance:none;flex:none;margin:0;width:52px;height:30px;border-radius:15px;background:var(--red);position:relative;cursor:pointer;transition:background .15s}
+input[type=checkbox]::before{content:"";position:absolute;inset:4px auto 4px 4px;width:22px;border-radius:50%;background:#fff;transition:transform .15s}
+input[type=checkbox]:checked{background:var(--green)}
+input[type=checkbox]:checked::before{transform:translateX(22px)}
+.report{background:var(--soft);border-radius:14px;padding:22px 24px;align-self:start}
+.desk h2,.hold h2{font-size:20px;letter-spacing:0}
+.report h2{display:flex;justify-content:space-between;gap:12px}
+#verdict{color:var(--green)}
+.wrong #verdict{color:var(--red)}
+.kpi{margin-top:16px}
+.kpi strong{display:block;font-size:clamp(32px,3.4vw,44px);line-height:1.05;font-weight:800;font-variant-numeric:tabular-nums;letter-spacing:-.02em}
+.kpi.off strong{color:var(--red)}
+.kpi span{font-size:16px;color:var(--muted)}
+.report button{margin-top:18px;width:100%}
+.hold{margin-top:22px;min-height:112px}
+#held{list-style:none;margin:10px 0 0;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,350px),1fr));gap:10px}
+#held li{display:flex;justify-content:space-between;align-items:center;gap:12px;border:2px solid var(--red);border-radius:12px;padding:8px 8px 8px 16px}
+#held span{font-size:15px;line-height:1.35}
+#held b{display:block;font-size:16px}
+#held .none{border-color:var(--rule);color:var(--muted);padding:12px 16px;grid-column:1/-1}
+.row{display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between}
+
+#work .grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:clamp(32px,4vw,56px) clamp(24px,3vw,44px);margin-top:32px}
+article{scroll-margin-top:20px}
+article svg{display:block;width:100%;height:auto;border-radius:14px}
+article h3{margin-top:18px}
+article p{margin-top:8px;max-width:36em}
+article .by{color:var(--muted);font-size:16px}
+.blue{background:#0a5cff;color:#fff}
+.blue a{text-decoration-color:#ffb400}.blue a:hover{color:#ffd56b}
+.blue :focus-visible{outline-color:#fff}
+.tests{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:36px clamp(24px,4vw,64px);margin-top:34px}
+.tests strong{display:block;font-size:clamp(40px,5vw,68px);line-height:1;font-weight:800;letter-spacing:-.03em;margin-bottom:12px}
+.tests p{max-width:34em;margin-top:6px}
+.end{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:36px clamp(24px,4vw,64px)}
+.end p{margin-top:12px;max-width:36em}
+.links{display:flex;flex-wrap:wrap;gap:6px 26px;margin-top:14px;font-weight:700}
+.links a{padding:8px 0}
+@media(max-width:820px){.desk,.end{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:640px){#work .grid,.tests{grid-template-columns:minmax(0,1fr)}.check{grid-template-columns:minmax(0,1fr)}.check button{justify-self:start;margin-left:66px}#map{max-width:420px;margin-inline:auto}header b{flex-basis:100%}header{padding-block:16px 4px}}
+@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}*{transition:none!important}}
+</style>
+</head>
+<body>
+<header>
+  <b>Gökhan Elbistan</b>
+  <nav><a href="#work">Products</a></nav>
+  <a href="https://github.com/gkhnelbstn">GitHub</a>
+  <a href="https://www.linkedin.com/in/g%C3%B6khan-elbistan-a81835189/">LinkedIn</a>
+</header>
+<main>
+<section class="band sim"><div class="in">
+  <h1>Finding bad data in a report means finding it too late.</h1>
+  <p class="lead">These simulated shipments are on their way to a freight report. Break one, or switch a check off, and see what the report says.</p>
+  <svg id="map" role="img" aria-label="Shipments run from ERP, APIs, telemetry and files through raw, staging and checks to marts. Rejected ones go to quarantine."></svg>
+  <div class="desk">
+    <div>
+      <div class="row"><h2>Checks</h2><button id="pause" type="button">Pause</button></div>
+      <div id="checks" style="margin-top:12px"></div>
+    </div>
+    <section class="report" id="report" aria-labelledby="rt">
+      <h2 id="rt">Freight report <span id="verdict" role="status">Correct</span></h2>
+      <div class="kpi" id="spend"><strong></strong><span></span></div>
+      <div class="kpi" id="weight"><strong></strong><span></span></div>
+      <button id="undo" type="button" disabled>No bad rows to roll back</button>
+    </section>
+  </div>
+  <div class="hold"><h2>Quarantine</h2><ul id="held"></ul></div>
+</div></section>
+
+<section class="band" id="work" style="padding-top:0"><div class="in">
+  <h2>What I'm building</h2>
+  <div class="grid">
+    <article id="datafletch"><svg viewBox="0 0 416 190" aria-hidden="true"></svg><h3>DataFletch</h3>
+      <p>A self-hosted data platform with catalog, data quality, governance and data contracts in one place. Search runs on PostgreSQL, so it doesn't need Elasticsearch. It recognises Turkish ID, tax and IBAN numbers by their checksums.</p>
+      <p class="by">Go, Python, React, PostgreSQL. Private, pre-alpha.</p></article>
+    <article id="lokma"><svg viewBox="0 0 416 190" aria-hidden="true"></svg><h3>Lokma</h3>
+      <p>A Turkish nutrition and fitness coach for web, Android and smartwatch. You type, say or photograph a meal. The language model reads it, and the calories come from food databases wherever possible.</p>
+      <p class="by">FastAPI, React, React Native, Wear OS. Private, live.</p></article>
+    <article id="games"><svg viewBox="0 0 416 190" aria-hidden="true"></svg><h3><a href="https://github.com/gkhnelbstn/end-to-end-video-game-ml">Game Insight</a></h3>
+      <p>A video game database that collects from Steam and predicts Metacritic scores as a range. A new model goes live only if it beats the current one on the same test games.</p>
+      <p class="by">FastAPI, Celery, PostgreSQL, MLflow, React. Open source.</p></article>
+    <article id="contracts"><svg viewBox="0 0 416 190" aria-hidden="true"></svg><h3><a href="https://github.com/gkhnelbstn/lightweight-data-platform">Lightweight Data Platform</a></h3>
+      <p>My data quality layer on top of the OpenDataDiscovery catalog. Each data contract generates its own daily checks, and the results become a score you can follow over time.</p>
+      <p class="by">Python, PostgreSQL, OpenDataDiscovery. Open source.</p></article>
+  </div>
+</div></section>
+
+<section class="band blue"><div class="in">
+  <h2>Questions I tested</h2>
+  <div class="tests">
+    <div><strong>10,125</strong><h3><a href="https://github.com/gkhnelbstn/incremental-etl-benchmark">Is the fastest sync correct?</a></h3><p>No. That many rows were wrong after a sync that took 4 s instead of 109 s on a 5M-row table.</p></div>
+    <div><strong>3.4 s</strong><h3><a href="https://github.com/gkhnelbstn/safe-data-remediation">Can a bulk fix be fully undone?</a></h3><p>Yes. 293,147 fixed rows rolled back in that time, and the table checksum matched the one from before.</p></div>
+    <div><strong>41%</strong><h3><a href="https://github.com/gkhnelbstn/freight-price-prediction">Can freight be quoted as a range?</a></h3><p>Yes, with that much less error than a per-kg rate card. On ocean freight the rate card still wins.</p></div>
+    <div><strong>7,261</strong><h3><a href="https://github.com/gkhnelbstn/fleet-telemetry-lakehouse">Where do Helsinki's buses lose time?</a></h3><p>That many departures, measured from 25 minutes of live traffic, show which stretches between stops add delay.</p></div>
+  </div>
+</div></section>
+
+<section class="band"><div class="in end">
+  <div><h2>Open source</h2><p>When a tool I use has a bug, I send the fix upstream. Merged so far: <a href="https://github.com/apache/superset/pull/43821">Apache Superset</a>, <a href="https://github.com/apache/seatunnel/pull/12412">Apache SeaTunnel</a> and <a href="https://github.com/datacontract/datacontract-cli/pull/1619">datacontract-cli</a>.</p></div>
+  <div><h2>About me</h2><p>I lead the data team at a logistics company in Türkiye, where I built the data warehouse from scratch. My first degree is in psychology, so I start with who will use the thing.</p>
+    <div class="links"><a href="https://github.com/gkhnelbstn">GitHub</a><a href="https://www.linkedin.com/in/g%C3%B6khan-elbistan-a81835189/">LinkedIn</a><a href="https://www.kaggle.com/gkhanelbistan">Kaggle</a><a href="https://huggingface.co/gkhnelbstn">Hugging Face</a><a href="https://orcid.org/0000-0002-5492-3893">ORCID</a></div></div>
+</div></section>
+</main>
+
+<script type="module">
+import { ART, ART_CSS, LAYOUTS, drawMap, lanes } from "./map.js";
+
+const $ = (id) => document.getElementById(id);
+const colours = Object.fromEntries(["bg", "ink", "blue", "amber", "green", "red"].map((n) => [n, `var(--${n})`]));
+const still = matchMedia("(prefers-reduced-motion:reduce)").matches;
+document.head.append(Object.assign(document.createElement("style"), { textContent: ART_CSS }));
+for (const id in ART) document.querySelector(`#${id} svg`).innerHTML = ART[id]();
+
+// The checks really run on each record; nothing below is scripted.
+const seen = new Set();
+const CHECKS = {
+  weight: { on: true, name: "No shipment over 25 tonnes", why: "Catches weights sent in grams", send: "Send one in grams", reason: "is too heavy for a truck", fix: "Fix and replay",
+    ok: (s) => s.kg <= 25000, spoil: (s) => ({ ...s, kg: s.kg * 1000 }) },
+  price: { on: true, name: "Every shipment has a price", why: "Catches empty amounts", send: "Send one with no price", reason: "has no price", fix: "Fix and replay",
+    ok: (s) => s.eur != null, spoil: (s) => ({ ...s, eur: null }) },
+  twice: { on: true, name: "Every shipment appears once", why: "Catches repeated deliveries", send: "Send one twice", reason: "is already in the report", fix: "Drop the copy",
+    ok: (s) => !seen.has(s.id), spoil: () => ({ ...rows.findLast((x) => !x.bad) }) },
+};
+const rows = [], trains = [], held = [];
+let next = 4100, paused = still, L, tracks;
+
+function shipment() {
+  const kg = 4000 + Math.round(Math.random() * 18000), eur = Math.round(kg * (0.07 + Math.random() * 0.05));
+  return { id: next++, kg, eur, real: { kg, eur } };
+}
+const load = (s) => { rows.push(s); seen.add(s.id); };
+for (let i = 0; i < 30; i++) load(shipment());
+
+const euro = (n) => "€" + Math.round(n).toLocaleString("en");
+const tonnes = (n) => Math.round(n / 1000).toLocaleString("en") + " t";
+function showReport() {
+  const said = { eur: 0, kg: 0 }, real = { eur: 0, kg: 0 }, counted = new Set();
+  for (const s of rows) {
+    said.eur += s.eur ?? 0; said.kg += s.kg;
+    if (!counted.has(s.id)) { counted.add(s.id); real.eur += s.real.eur; real.kg += s.real.kg; }
+  }
+  const put = (id, a, b, format, label) => {
+    $(id).classList.toggle("off", a !== b);
+    $(id).children[0].textContent = format(a);
+    $(id).children[1].textContent = a === b ? label : `${label}, really ${format(b)}`;
+  };
+  put("spend", said.eur, real.eur, euro, "freight spend");
+  put("weight", said.kg, real.kg, tonnes, "weight moved");
+  const bad = rows.filter((s) => s.bad).length;
+  $("report").classList.toggle("wrong", bad > 0);
+  const verdict = bad ? "Wrong" : "Correct";
+  if ($("verdict").textContent !== verdict) $("verdict").textContent = verdict;
+  $("undo").disabled = !bad;
+  $("undo").textContent = bad ? `Roll back ${bad} bad row${bad > 1 ? "s" : ""}` : "No bad rows to roll back";
+}
+function heldRow(h) {
+  const li = document.createElement("li"), text = document.createElement("span"), id = document.createElement("b"), button = document.createElement("button");
+  id.textContent = `Shipment ${h.s.id}`; text.append(id, CHECKS[h.check].reason);
+  button.type = "button"; button.textContent = CHECKS[h.check].fix;
+  button.onclick = () => {
+    held.splice(held.indexOf(h), 1); showHeld();
+    (document.querySelector("#held button") ?? $("pause")).focus();
+    if (h.check !== "twice") { depart({ id: h.s.id, ...h.s.real, real: h.s.real }); play(); }
+  };
+  li.append(text, button); return li;
+}
+const none = Object.assign(document.createElement("li"), { className: "none", textContent: "Empty. Rejected shipments wait here until someone fixes them." });
+function showHeld() {
+  const focused = document.activeElement;
+  $("held").replaceChildren(...(held.length ? held.map((h) => (h.row ??= heldRow(h))) : [none]));
+  if (focused.closest("#held")) focused.focus({ preventScroll: true }); // a new arrival must not take the keyboard away
+}
+
+function depart(s, lane = Math.floor(Math.random() * 4)) {
+  if (still) { const check = inspect(s); check ? hold(s, check) : (load(s), showReport()); return; }
+  const g = document.createElementNS("http://www.w3.org/2000/svg", "rect"), w = L.line;
+  for (const [k, v] of Object.entries({ x: -w * 1.3, y: -w * 0.25, width: w * 2.6, height: w * 0.5, rx: w * 0.25 })) g.setAttribute(k, v);
+  if (s.bad) { g.setAttribute("y", -w * 0.75); g.setAttribute("height", w * 1.5); g.setAttribute("rx", w * 0.4); g.setAttribute("stroke", "var(--bg)"); g.setAttribute("stroke-width", w * 0.25); }
+  g.setAttribute("fill", s.bad ? "var(--red)" : "var(--bg)");
+  $("map").querySelector(".trains").append(g);
+  trains.push({ s, lane, g, at: 0, route: "good" });
+}
+const inspect = (s) => Object.keys(CHECKS).find((k) => CHECKS[k].on && !CHECKS[k].ok(s));
+function hold(s, check) { held.unshift({ s, check }); held.length = Math.min(held.length, 6); showHeld(); }
+
+function step(train, distance) {
+  const track = tracks[train.lane], before = train.at;
+  train.at += distance;
+  if (train.route === "good" && before < track.checks && train.at >= track.checks) {
+    train.check = inspect(train.s);
+    if (train.check) train.route = "bad"; else seen.add(train.s.id);
+  }
+  if (train.route === "good" && before < track.marts && train.at >= track.marts) { rows.push(train.s); showReport(); }
+  const path = track[train.route + "Path"], total = track[train.route + "Total"];
+  if (train.at >= total) { train.g.remove(); if (train.check) hold(train.s, train.check); return false; }
+  const p = path.getPointAtLength(train.at), q = path.getPointAtLength(Math.min(total, train.at + 2));
+  train.g.setAttribute("transform", `translate(${p.x} ${p.y}) rotate(${(Math.atan2(q.y - p.y, q.x - p.x) * 180) / Math.PI})`);
+  return true;
+}
+
+const narrow = matchMedia("(max-width:640px)");
+function layOut() {
+  L = narrow.matches ? LAYOUTS.tall : LAYOUTS.wide;
+  $("map").setAttribute("viewBox", `0 0 ${L.size.join(" ")}`);
+  $("map").innerHTML = drawMap(L, colours);
+  const path = (d) => { const p = document.createElementNS("http://www.w3.org/2000/svg", "path"); p.setAttribute("d", d); return p; };
+  tracks = lanes(L).map((l) => {
+    const goodPath = path(l.good), badPath = path(l.bad);
+    return { ...l, goodPath, badPath, goodTotal: goodPath.getTotalLength(), badTotal: badPath.getTotalLength() };
+  });
+  // Trains under way belong to the old drawing: deliver them where they were heading.
+  for (const { s, check, at } of trains.splice(0)) if (check) hold(s, check); else if (!rows.includes(s) && at >= 0 && !s.bad) load(s);
+  if (!still) for (let i = 0; i < 9; i++) { depart(shipment(), i % 4); step(trains.at(-1), 30 + i * tracks[0].checks * 0.1); }
+  showReport();
+}
+narrow.addEventListener("change", layOut);
+
+for (const [key, check] of Object.entries(CHECKS)) {
+  const row = document.createElement("div"); row.className = "check";
+  row.innerHTML = `<label><input type="checkbox" role="switch" id="on-${key}" checked><span>${check.name}<small>${check.why}</small></span></label><button type="button" id="send-${key}">${check.send}</button>`;
+  $("checks").append(row);
+  $(`on-${key}`).onchange = (e) => { check.on = e.target.checked; };
+  $(`send-${key}`).onclick = () => { depart({ ...check.spoil(shipment()), bad: true }); play(); };
+}
+$("undo").onclick = () => { rows.splice(0, rows.length, ...rows.filter((s) => !s.bad)); showReport(); };
+function toggle() { paused = !paused; $("pause").textContent = paused ? "Play" : "Pause"; }
+const play = () => { if (paused && !still) toggle(); };
+$("pause").onclick = toggle;
+$("pause").hidden = still;
+
+layOut(); showHeld();
+let last = 0, wait = 0, count = 0;
+requestAnimationFrame(function frame(now) {
+  const dt = Math.min(0.05, (now - last) / 1000); last = now;
+  if (!paused) {
+    for (let i = trains.length - 1; i >= 0; i--) if (!step(trains[i], dt * L.size[L.tall ? 1 : 0] * 0.13)) trains.splice(i, 1);
+    if ((wait -= dt) <= 0) {
+      wait = 0.75;
+      // A bad record comes along now and then, so there is something to see before anyone clicks.
+      const demo = ++count % 16 === 4 && held.length < 2;
+      depart(demo ? { ...CHECKS.weight.spoil(shipment()), bad: true } : shipment());
+    }
+  }
+  requestAnimationFrame(frame);
+});
+</script>
+</body>
+</html>

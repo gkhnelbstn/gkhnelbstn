@@ -1,29 +1,17 @@
-### Finding bad data in a report means finding it too late.
+<p>
+<a href="https://gkhnelbstn.github.io/gkhnelbstn/"><picture><source media="(max-width: 600px) and (prefers-color-scheme: dark)" srcset="docs/img/hero-tall-dark.svg"><source media="(max-width: 600px)" srcset="docs/img/hero-tall-light.svg"><source media="(prefers-color-scheme: dark)" srcset="docs/img/hero-wide-dark.svg"><img src="docs/img/hero-wide-light.svg" width="100%" alt="Finding bad data in a report means finding it too late. A metro-style map: records from ERP, APIs, telemetry and files run through raw, staging and checks to marts. Bad ones leave at the checks for quarantine. Open the page to run the pipeline yourself."></picture></a>
+</p>
 
 I'm Gökhan. I lead the data team at a logistics company in Türkiye, where I built the data warehouse from scratch. Outside work I build whole products, from the database to the screen. My first degree is in psychology, so I start with who will use the thing.
 
-<a href="https://github.com/gkhnelbstn/lightweight-data-platform">
-<picture>
-  <source media="(max-width: 600px) and (prefers-color-scheme: dark)" srcset="assets/pipeline-tall-dark.svg">
-  <source media="(max-width: 600px)" srcset="assets/pipeline-tall-light.svg">
-  <source media="(prefers-color-scheme: dark)" srcset="assets/pipeline-wide-dark.svg">
-  <img src="assets/pipeline-wide-light.svg" width="100%" alt="Records flow from ERP, APIs, telemetry and files through raw, staging and checks to marts, then to reports, models and alerts. Bad records leave at the checks and go to quarantine.">
-</picture>
-</a>
-
 ### What I'm building
 
-**DataFletch** · Go, Python, React, PostgreSQL · *private, pre-alpha*<br>
-A self-hosted data platform: catalog, data quality, governance and data contracts in one place. Search runs on PostgreSQL, so it doesn't need Elasticsearch. Sources connect through plugins, and it recognises Turkish ID, tax and IBAN numbers by their checksums.
-
-**Lokma** · FastAPI, React, React Native, Wear OS · *private, live*<br>
-A Turkish nutrition and fitness coach for web, Android and smartwatch. You type, say or photograph a meal. The language model reads it, and the calories come from food databases wherever possible. The watch app logs meals and workouts offline.
-
-**[Game Insight](https://github.com/gkhnelbstn/end-to-end-video-game-ml)** · FastAPI, Celery, PostgreSQL, MLflow, React<br>
-A video game database that collects from Steam and predicts Metacritic scores. A new model goes live only if it beats the current one on the same test games. The whole stack starts with one command.
-
-**[Lightweight Data Platform](https://github.com/gkhnelbstn/lightweight-data-platform)** · Python, PostgreSQL, OpenDataDiscovery<br>
-My data quality layer on top of the OpenDataDiscovery catalog. Each data contract generates its own daily checks, and the results become a score you can follow over time.
+<p>
+<a href="https://gkhnelbstn.github.io/gkhnelbstn/#datafletch"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/img/datafletch-dark.svg"><img src="docs/img/datafletch-light.svg" alt="DataFletch: a self-hosted data platform with catalog, quality, governance and contracts on PostgreSQL. Go, Python, React. Private, pre-alpha."></picture></a>
+<a href="https://gkhnelbstn.github.io/gkhnelbstn/#lokma"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/img/lokma-dark.svg"><img src="docs/img/lokma-light.svg" alt="Lokma: a Turkish nutrition and fitness coach for web, Android and smartwatch. FastAPI, React Native, Wear OS. Private, live."></picture></a>
+<a href="https://github.com/gkhnelbstn/end-to-end-video-game-ml"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/img/games-dark.svg"><img src="docs/img/games-light.svg" alt="Game Insight: a video game database that predicts Metacritic scores as a range. Celery, PostgreSQL, MLflow, React. Open source."></picture></a>
+<a href="https://github.com/gkhnelbstn/lightweight-data-platform"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/img/contracts-dark.svg"><img src="docs/img/contracts-light.svg" alt="Lightweight Data Platform: data contracts that write their own daily checks, on top of OpenDataDiscovery. Python, PostgreSQL. Open source."></picture></a>
+</p>
 
 ### Questions I tested
 
@@ -36,14 +24,9 @@ My data quality layer on top of the OpenDataDiscovery catalog. Each data contrac
 
 When a tool I use has a bug, I send the fix upstream. Merged so far: [Apache Superset](https://github.com/apache/superset/pull/43821), [Apache SeaTunnel](https://github.com/apache/seatunnel/pull/12412) and [datacontract-cli](https://github.com/datacontract/datacontract-cli/pull/1619). Fixes for [OpenDataDiscovery](https://github.com/opendatadiscovery/odd-platform/pulls?q=is%3Apr+author%3Agkhnelbstn) are in review.
 
-<a href="https://github.com/gkhnelbstn?tab=repositories&type=source">
-<picture>
-  <source media="(max-width: 600px) and (prefers-color-scheme: dark)" srcset="assets/activity-tall-dark.svg">
-  <source media="(max-width: 600px)" srcset="assets/activity-tall-light.svg">
-  <source media="(prefers-color-scheme: dark)" srcset="assets/activity-wide-dark.svg">
-  <img src="assets/activity-wide-light.svg" width="100%" alt="My GitHub activity over the past year: contributions per week, pull requests merged upstream and stars earned. A small truck drives along the chart.">
-</picture>
-</a>
+<p>
+<a href="https://github.com/gkhnelbstn?tab=repositories&type=source"><picture><source media="(max-width: 600px) and (prefers-color-scheme: dark)" srcset="docs/img/activity-tall-dark.svg"><source media="(max-width: 600px)" srcset="docs/img/activity-tall-light.svg"><source media="(prefers-color-scheme: dark)" srcset="docs/img/activity-wide-dark.svg"><img src="docs/img/activity-wide-light.svg" width="100%" alt="My GitHub activity over the past year: contributions per week, pull requests merged upstream and stars earned. A small truck drives along the chart."></picture></a>
+</p>
 
 ### Just for fun
 
